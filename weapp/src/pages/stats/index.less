@@ -1,0 +1,30 @@
+.page { padding: 28rpx; background: #f5f5f5; min-height: 100vh; }
+.summary-cards { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
+.summary-card { flex: 1; border-radius: 16rpx; padding: 28rpx; position: relative; overflow: hidden; }
+.summary-card.green { background: linear-gradient(135deg, #52c41a, #73d13d); }
+.summary-card.blue { background: linear-gradient(135deg, #1677ff, #4096ff); }
+.summary-card-label { color: rgba(255,255,255,0.8); font-size: 24rpx; }
+.summary-card-value { color: #fff; font-size: 36rpx; font-weight: 700; display: block; margin-top: 8rpx; }
+.summary-card-sub { color: rgba(255,255,255,0.7); font-size: 22rpx; display: block; margin-top: 6rpx; }
+.section { background: #fff; border-radius: 16rpx; padding: 28rpx 24rpx; margin-bottom: 20rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); }
+.section-title { font-size: 32rpx; font-weight: 600; color: #222; display: block; margin-bottom: 20rpx; padding-left: 18rpx; position: relative; }
+.section-title::before { content: ''; position: absolute; left: 0; top: 8rpx; width: 6rpx; height: 26rpx; background: #1677ff; border-radius: 3rpx; }
+
+.profit-row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0; border-bottom: 1px solid #f8f8f8; }
+.profit-row:last-child { border-bottom: none; }
+.top-row { background: linear-gradient(135deg, #fffbe6, #fff); margin: -4rpx -10rpx; padding: 18rpx 10rpx; border-radius: 10rpx; }
+.profit-left { display: flex; align-items: center; gap: 14rpx; flex: 1; }
+.profit-rank { font-size: 24rpx; color: #999; width: 36rpx; height: 36rpx; background: #f5f5f5; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 36rpx; }
+.profit-name-row { display: flex; align-items: center; gap: 8rpx; }
+.profit-name { font-size: 30rpx; color: #333; font-weight: 500; }
+.profit-code { font-size: 22rpx; color: #999; background: #f5f5f5; padding: 2rpx 10rpx; border-radius: 6rpx; }
+.profit-cost { font-size: 24rpx; color: #bbb; display: block; margin-top: 4rpx; }
+.profit-right { text-align: right; }
+.profit-pos { color: #52c41a; font-size: 30rpx; font-weight: 600; display: block; }
+.profit-neg { color: #ff4d4f; font-size: 30rpx; font-weight: 600; display: block; }
+.profit-rate-tag { display: inline-block; padding: 4rpx 12rpx; border-radius: 8rpx; margin-top: 4rpx; }
+.rate-pos { background: #f6ffed; }
+.rate-neg { background: #fff2f0; }
+.rate-text { font-size: 24rpx; }
+.rate-pos .rate-text { color: #52c41a; }
+.rate-neg .rate-text { color: #ff4d4f; }

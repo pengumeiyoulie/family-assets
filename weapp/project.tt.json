@@ -1,0 +1,11 @@
+{
+  "miniprogramRoot": "./",
+  "projectname": "family-assets",
+  "appid": "touristappid",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true
+  }
+}

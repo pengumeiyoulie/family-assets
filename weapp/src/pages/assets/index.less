@@ -1,0 +1,57 @@
+.page-wrapper { position: relative; height: 100vh; display: flex; flex-direction: column; background: #f5f5f5; }
+.summary-bar { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 28rpx; background: #fff; border-bottom: 1px solid #f0f0f0; }
+.summary-text { font-size: 28rpx; color: #999; }
+.scroll-area { flex: 1; padding: 20rpx 28rpx; }
+.asset-card { background: #fff; border-radius: 16rpx; padding: 28rpx 24rpx; margin-bottom: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); transition: opacity 0.15s; }
+.asset-card:active { opacity: 0.85; }
+.asset-header { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
+.asset-type-tag { padding: 6rpx 16rpx; border-radius: 8rpx; flex-shrink: 0; }
+.asset-type-text { color: #fff; font-size: 24rpx; font-weight: 500; }
+.asset-name { font-size: 32rpx; font-weight: 600; color: #222; flex-shrink: 1; overflow: hidden; }
+.asset-code { font-size: 24rpx; color: #999; background: #f5f5f5; padding: 4rpx 12rpx; border-radius: 6rpx; flex-shrink: 0; }
+.asset-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 10rpx 0; }
+.detail-label { font-size: 28rpx; color: #999; }
+.detail-value { font-size: 30rpx; color: #333; font-weight: 500; }
+.asset-divider { height: 1px; background: #f8f8f8; margin: 12rpx 0; }
+
+.fab-btn { position: fixed; right: 30rpx; bottom: 40rpx; width: 100rpx; height: 100rpx; border-radius: 50rpx; background: linear-gradient(135deg, #1677ff, #4096ff); display: flex; align-items: center; justify-content: center; box-shadow: 0 8rpx 24rpx rgba(22,119,255,0.4); z-index: 100; }
+.fab-text { color: #fff; font-size: 52rpx; font-weight: 300; line-height: 1; margin-top: -4rpx; }
+
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: flex-end; z-index: 1000; }
+.modal-content { background: #fff; border-radius: 20rpx 20rpx 0 0; padding: 36rpx 32rpx; width: 100%; max-height: 80vh; overflow-y: auto; box-sizing: border-box; }
+.modal-title { font-size: 36rpx; font-weight: 600; display: block; margin-bottom: 8rpx; }
+.modal-subtitle { font-size: 26rpx; color: #999; display: block; margin-bottom: 20rpx; }
+.form-label { font-size: 28rpx; color: #666; display: block; margin-bottom: 8rpx; margin-top: 20rpx; font-weight: 500; }
+.modal-input {
+  display: block;
+  border: 2rpx solid #e8e8e8;
+  border-radius: 12rpx;
+  padding: 18rpx;
+  font-size: 30rpx;
+  background: #fafafa;
+  transition: border-color 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+  word-break: break-all;
+  line-height: 1.5;
+  min-height: 72rpx;
+}
+.modal-input:focus { border-color: #1677ff; background: #fff; }
+.picker-box {
+  display: block;
+  border: 2rpx solid #e8e8e8;
+  border-radius: 12rpx;
+  padding: 18rpx;
+  font-size: 30rpx;
+  color: #333;
+  background: #fafafa;
+  width: 100%;
+  box-sizing: border-box;
+  word-break: break-all;
+  line-height: 1.5;
+  min-height: 72rpx;
+}
+.modal-btns { display: flex; gap: 20rpx; margin-top: 36rpx; margin-bottom: 20rpx; }
+.modal-btn { flex: 1; text-align: center; padding: 20rpx; border-radius: 12rpx; font-size: 30rpx; font-weight: 500; }
+.modal-btn.cancel { background: #f5f5f5; color: #666; }
+.modal-btn.confirm { background: #1677ff; color: #fff; }

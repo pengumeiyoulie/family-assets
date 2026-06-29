@@ -1,0 +1,489 @@
+import json
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from database import get_db, init_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    yield
+
+
+app = FastAPI(title="Family Assets API", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ===================== Models =====================
+
+class UserModel(BaseModel):
+    id: str = ""
+    name: str
+    avatar: str = ""
+    role: str = "家庭成员"
+    created_at: str = ""
+
+
+class AssetModel(BaseModel):
+    id: str = ""
+    user_id: str = ""
+    type: str = "other"
+    subtype: str = ""
+    name: str = ""
+    code: str = ""
+    market: str = ""
+    currency: str = "CNY"
+    amount: float = 0
+    cost_price: Optional[float] = None
+    current_price: Optional[float] = None
+    buy_date: str = ""
+    expire_date: str = ""
+    annual_rate: Optional[float] = None
+    notes: str = ""
+    tags: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+
+
+class TransactionModel(BaseModel):
+    id: str = ""
+    asset_id: str = ""
+    user_id: str = ""
+    type: str = "buy"
+    shares: Optional[float] = None
+    price: float = 0
+    amount: float = 0
+    fee: Optional[float] = None
+    date: str = ""
+    notes: str = ""
+    created_at: str = ""
+
+
+class SnapshotModel(BaseModel):
+    id: str = ""
+    date: str = ""
+    data: str = "[]"
+    total_value: float = 0
+    note: str = ""
+    created_at: str = ""
+
+
+# ===================== Users =====================
+
+@app.get("/api/users")
+async def list_users():
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT * FROM users ORDER BY created_at ASC")
+        rows = await cursor.fetchall()
+        return rows
+    finally:
+        await db.close()
+
+
+@app.post("/api/users")
+async def create_user(user: UserModel):
+    db = await get_db()
+    try:
+        now = datetime.now(timezone.utc).isoformat()
+        uid = user.id or str(uuid.uuid4())
+        await db.execute(
+            "INSERT INTO users (id, name, avatar, role, created_at) VALUES (?, ?, ?, ?, ?)",
+            (uid, user.name, user.avatar, user.role, user.created_at or now),
+        )
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM users WHERE id = ?", (uid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+@app.patch("/api/users/{uid}")
+async def patch_user(uid: str, data: dict):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT id FROM users WHERE id = ?", (uid,))
+        if not await cursor.fetchone():
+            raise HTTPException(404, "User not found")
+        allowed = {"name", "avatar", "role"}
+        fields = {k: v for k, v in data.items() if k in allowed}
+        if not fields:
+            raise HTTPException(400, "No valid fields to update")
+        set_clause = ", ".join(f"{k}=?" for k in fields)
+        values = list(fields.values()) + [uid]
+        await db.execute(f"UPDATE users SET {set_clause} WHERE id=?", values)
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM users WHERE id = ?", (uid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+@app.delete("/api/users/{uid}")
+async def delete_user(uid: str):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT id FROM users WHERE id = ?", (uid,))
+        if not await cursor.fetchone():
+            raise HTTPException(404, "User not found")
+        await db.execute("DELETE FROM users WHERE id = ?", (uid,))
+        await db.commit()
+        return {"ok": True}
+    finally:
+        await db.close()
+
+
+# ===================== Assets =====================
+
+@app.get("/api/assets")
+async def list_assets(user_id: Optional[str] = None):
+    db = await get_db()
+    try:
+        if user_id:
+            cursor = await db.execute("SELECT * FROM assets WHERE user_id = ? ORDER BY created_at ASC", (user_id,))
+        else:
+            cursor = await db.execute("SELECT * FROM assets ORDER BY created_at ASC")
+        rows = await cursor.fetchall()
+        return rows
+    finally:
+        await db.close()
+
+
+@app.post("/api/assets")
+async def create_asset(asset: AssetModel):
+    db = await get_db()
+    try:
+        now = datetime.now(timezone.utc).isoformat()
+        aid = asset.id or str(uuid.uuid4())
+        await db.execute(
+            """INSERT INTO assets
+               (id, user_id, type, subtype, name, code, market, currency,
+                amount, cost_price, current_price, buy_date, expire_date,
+                annual_rate, notes, tags, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (aid, asset.user_id, asset.type, asset.subtype, asset.name,
+             asset.code, asset.market, asset.currency, asset.amount,
+             asset.cost_price, asset.current_price, asset.buy_date,
+             asset.expire_date, asset.annual_rate, asset.notes, asset.tags,
+             asset.created_at or now, asset.updated_at or now),
+        )
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM assets WHERE id = ?", (aid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+@app.put("/api/assets/{aid}")
+async def update_asset(aid: str, asset: AssetModel):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT id FROM assets WHERE id = ?", (aid,))
+        if not await cursor.fetchone():
+            raise HTTPException(404, "Asset not found")
+        now = datetime.now(timezone.utc).isoformat()
+        await db.execute(
+            """UPDATE assets SET
+               user_id=?, type=?, subtype=?, name=?, code=?, market=?, currency=?,
+               amount=?, cost_price=?, current_price=?, buy_date=?, expire_date=?,
+               annual_rate=?, notes=?, tags=?, updated_at=?
+               WHERE id=?""",
+            (asset.user_id, asset.type, asset.subtype, asset.name,
+             asset.code, asset.market, asset.currency, asset.amount,
+             asset.cost_price, asset.current_price, asset.buy_date,
+             asset.expire_date, asset.annual_rate, asset.notes, asset.tags,
+             now, aid),
+        )
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM assets WHERE id = ?", (aid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+@app.patch("/api/assets/{aid}")
+async def patch_asset(aid: str, data: dict):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT id FROM assets WHERE id = ?", (aid,))
+        if not await cursor.fetchone():
+            raise HTTPException(404, "Asset not found")
+
+        now = datetime.now(timezone.utc).isoformat()
+        allowed = {
+            "user_id", "type", "subtype", "name", "code", "market",
+            "currency", "amount", "cost_price", "current_price", "buy_date",
+            "expire_date", "annual_rate", "notes", "tags",
+        }
+        fields = {k: v for k, v in data.items() if k in allowed}
+        if not fields:
+            raise HTTPException(400, "No valid fields to update")
+
+        fields["updated_at"] = now
+        set_clause = ", ".join(f"{k}=?" for k in fields)
+        values = list(fields.values()) + [aid]
+        await db.execute(f"UPDATE assets SET {set_clause} WHERE id=?", values)
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM assets WHERE id = ?", (aid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+@app.delete("/api/assets/{aid}")
+async def delete_asset(aid: str):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT id FROM assets WHERE id = ?", (aid,))
+        if not await cursor.fetchone():
+            raise HTTPException(404, "Asset not found")
+        await db.execute("DELETE FROM transactions WHERE asset_id = ?", (aid,))
+        await db.execute("DELETE FROM assets WHERE id = ?", (aid,))
+        await db.commit()
+        return {"ok": True}
+    finally:
+        await db.close()
+
+
+# ===================== Transactions =====================
+
+@app.get("/api/transactions")
+async def list_transactions(asset_id: Optional[str] = None):
+    db = await get_db()
+    try:
+        if asset_id:
+            cursor = await db.execute(
+                "SELECT * FROM transactions WHERE asset_id = ? ORDER BY date ASC, created_at ASC",
+                (asset_id,),
+            )
+        else:
+            cursor = await db.execute("SELECT * FROM transactions ORDER BY date ASC, created_at ASC")
+        return await cursor.fetchall()
+    finally:
+        await db.close()
+
+
+@app.post("/api/transactions")
+async def create_transaction(tx: TransactionModel):
+    db = await get_db()
+    try:
+        now = datetime.now(timezone.utc).isoformat()
+        tid = tx.id or str(uuid.uuid4())
+        await db.execute(
+            """INSERT INTO transactions
+               (id, asset_id, user_id, type, shares, price, amount, fee, date, notes, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (tid, tx.asset_id, tx.user_id, tx.type, tx.shares, tx.price,
+             tx.amount, tx.fee, tx.date, tx.notes, tx.created_at or now),
+        )
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM transactions WHERE id = ?", (tid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+# ===================== Snapshots =====================
+
+@app.get("/api/snapshots")
+async def list_snapshots():
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT * FROM snapshots ORDER BY date DESC")
+        return await cursor.fetchall()
+    finally:
+        await db.close()
+
+
+@app.post("/api/snapshots")
+async def create_snapshot(snap: SnapshotModel):
+    db = await get_db()
+    try:
+        now = datetime.now(timezone.utc).isoformat()
+        sid = snap.id or str(uuid.uuid4())
+        await db.execute(
+            "INSERT INTO snapshots (id, date, data, total_value, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (sid, snap.date or now, snap.data, snap.total_value, snap.note, snap.created_at or now),
+        )
+        await db.commit()
+        cursor = await db.execute("SELECT * FROM snapshots WHERE id = ?", (sid,))
+        return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+@app.delete("/api/snapshots/{sid}")
+async def delete_snapshot(sid: str):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT id FROM snapshots WHERE id = ?", (sid,))
+        if not await cursor.fetchone():
+            raise HTTPException(404, "Snapshot not found")
+        await db.execute("DELETE FROM snapshots WHERE id = ?", (sid,))
+        await db.commit()
+        return {"ok": True}
+    finally:
+        await db.close()
+
+
+# ===================== Settings =====================
+
+@app.get("/api/settings/{key}")
+async def get_setting(key: str):
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT key, value FROM app_settings WHERE key = ?", (key,))
+        row = await cursor.fetchone()
+        if not row:
+            return {"key": key, "value": ""}
+        return row
+    finally:
+        await db.close()
+
+
+@app.put("/api/settings/{key}")
+async def set_setting(key: str, body: dict):
+    db = await get_db()
+    try:
+        await db.execute(
+            "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)",
+            (key, body.get("value", "")),
+        )
+        await db.commit()
+        return {"key": key, "value": body.get("value", "")}
+    finally:
+        await db.close()
+
+
+# ===================== Utilities =====================
+
+@app.post("/api/ensure-default-user")
+async def ensure_default_user():
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT COUNT(*) as cnt FROM users")
+        row = await cursor.fetchone()
+        if row and row["cnt"] == 0:
+            uid = str(uuid.uuid4())
+            now = datetime.now(timezone.utc).isoformat()
+            await db.execute(
+                "INSERT INTO users (id, name, role, created_at) VALUES (?, ?, ?, ?)",
+                (uid, "我", "家长", now),
+            )
+            await db.commit()
+            cursor = await db.execute("SELECT * FROM users WHERE id = ?", (uid,))
+            return await cursor.fetchone()
+        else:
+            cursor = await db.execute("SELECT * FROM users ORDER BY created_at ASC LIMIT 1")
+            return await cursor.fetchone()
+    finally:
+        await db.close()
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+
+
+# ===================== AI Advice =====================
+
+import httpx
+
+LLM_CONFIGS = {
+    "openai": {
+        "url": "https://api.openai.com/v1/chat/completions",
+        "model": "gpt-4o",
+        "api_key_setting": "openai_api_key",
+    },
+    "deepseek": {
+        "url": "https://api.deepseek.com/v1/chat/completions",
+        "model": "deepseek-chat",
+        "api_key_setting": "deepseek_api_key",
+    },
+    "qwen": {
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "model": "qwen-max",
+        "api_key_setting": "qwen_api_key",
+    },
+}
+
+
+@app.post("/api/advice")
+async def get_advice(body: dict):
+    provider = body.get("provider", "openai")
+    asset_summary = body.get("assetSummary", "")
+
+    config = LLM_CONFIGS.get(provider)
+    if not config:
+        raise HTTPException(400, f"不支持的 provider: {provider}")
+
+    db = await get_db()
+    try:
+        cursor = await db.execute("SELECT value FROM app_settings WHERE key = ?", (config["api_key_setting"],))
+        row = await cursor.fetchone()
+    finally:
+        await db.close()
+
+    api_key = row["value"] if row else ""
+
+    if not api_key:
+        return {
+            "advice": (
+                "⚠️ 未配置 API Key。\n\n"
+                f"请在「数据管理 → AI 分析配置」中设置 {config['api_key_setting']} 对应的 API Key。\n\n"
+                "各 provider 的 Key 获取方式：\n"
+                "- **OpenAI**: https://platform.openai.com/api-keys\n"
+                "- **DeepSeek**: https://platform.deepseek.com/api_keys\n"
+                "- **通义千问**: https://bailian.console.aliyun.com/#/api-key"
+            )
+        }
+
+    system_prompt = (
+        "你是一位专业的家庭资产配置顾问，请根据用户提供的资产数据，给出以下分析：\n"
+        "1. **资产分布评价**：各类资产占比是否合理，是否有过度集中或过度分散的问题\n"
+        "2. **风险评估**：高风险资产（股票/基金/数字资产）占比是否合适\n"
+        "3. **优化建议**：具体的调仓、分散投资、增加某类资产等可操作建议\n"
+        "4. **长期规划**：基于当前资产结构给出长期配置方向的建议\n\n"
+        "回复请使用中文，语气温和专业，用 markdown 格式（标题、列表）组织内容。"
+    )
+
+    user_message = f"以下是我的家庭资产数据，请分析并给出建议：\n\n{asset_summary}"
+
+    async with httpx.AsyncClient(timeout=60) as client:
+        try:
+            resp = await client.post(
+                config["url"],
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": config["model"],
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_message},
+                    ],
+                    "max_tokens": 4096,
+                    "temperature": 0.7,
+                },
+            )
+            result = resp.json()
+            if "choices" in result and len(result["choices"]) > 0:
+                return {"advice": result["choices"][0]["message"]["content"]}
+            else:
+                return {"advice": f"API 返回异常: {json.dumps(result, ensure_ascii=False)}"}
+        except Exception as e:
+            return {"advice": f"请求 AI 服务失败: {str(e)}\n\n可检查 API Key 是否正确或网络连接是否正常。"}

@@ -1,0 +1,37 @@
+{
+  "name": "family-assets-weapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "家庭资产管理 - 微信小程序",
+  "templateInfo": {
+    "name": "default",
+    "typescript": true,
+    "css": "less"
+  },
+  "scripts": {
+    "build:weapp": "taro build --type weapp",
+    "dev:weapp": "taro build --type weapp --watch",
+    "build": "taro build --type weapp"
+  },
+  "dependencies": {
+    "@tarojs/components": "4.0.1",
+    "@tarojs/plugin-framework-react": "4.0.1",
+    "@tarojs/react": "4.0.1",
+    "@tarojs/runtime": "4.0.1",
+    "@tarojs/taro": "4.0.1",
+    "@tarojs/vite-runner": "^4.0.1",
+    "@tarojs/webpack5-prebundle": "^4.0.1",
+    "@tarojs/webpack5-runner": "^4.0.1",
+    "dayjs": "^1.11.13",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@tarojs/cli": "4.0.1",
+    "@tarojs/mini-runner": "4.0.1",
+    "@types/react": "^18.3.12",
+    "less": "^4.2.0",
+    "typescript": "~5.6.2"
+  }
+}
